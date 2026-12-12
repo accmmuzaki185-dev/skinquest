@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Hasil Investigasi · SkinQuest{% endblock %}
+{% block content %}
+<style>
+.sr-wrap{max-width:1080px;margin:22px auto 42px;padding:0 14px;color:#193b2a}
+.sr-hero{position:relative;overflow:hidden;border-radius:22px;padding:28px;background:linear-gradient(135deg,#102c20,#20583a 65%,#367b50);color:#effff2;box-shadow:0 18px 48px #102c2033}
+.sr-hero:after{content:"";position:absolute;width:260px;height:260px;border:34px solid #ffffff0d;border-radius:50%;right:-65px;top:-95px}
+.sr-kicker{font-size:.72rem;letter-spacing:1.8px;font-weight:900;color:#b9efc8}.sr-hero h1{font-size:clamp(1.7rem,4vw,2.6rem);font-weight:900;margin:9px 0}.sr-hero p{color:#d5eadb;max-width:720px;margin:0;line-height:1.6}
+.sr-status{display:inline-flex;align-items:center;gap:7px;border:1px solid #ffffff35;background:#ffffff12;padding:7px 11px;border-radius:30px;font-size:.76rem;font-weight:800;margin-top:15px}
+.sr-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:14px 0}.sr-card{background:#fff;border:1px solid #e1ebe3;border-radius:16px;padding:17px;box-shadow:0 7px 22px #173b2410}.sr-card h2{font-size:1.08rem;font-weight:900;margin:0 0 10px;color:#1b4930}.sr-muted{color:#718477;font-size:.85rem;line-height:1.55}
+.sr-tags{display:flex;flex-wrap:wrap;gap:7px}.sr-tags span{background:#e7f4e9;border:1px solid #d2e9d7;color:#225a36;padding:6px 9px;border-radius:8px;font-size:.78rem;font-weight:700}
+.sr-rules{display:grid;gap:13px;margin-top:13px}.sr-rule{background:#fff;border:1px solid #dfeae1;border-radius:16px;padding:17px;box-shadow:0 8px 25px #173b240c}.sr-rule.exact{border:2px solid #55a875;background:linear-gradient(180deg,#f4fff6,#fff)}
+.sr-rule-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}.sr-rule-title{display:flex;gap:10px;align-items:center}.sr-code{background:#e6f3e9;color:#23633c;border-radius:8px;padding:7px 9px;font-weight:900;font-size:.76rem}.sr-rule h3{font-size:1rem;font-weight:900;margin:0;color:#20452e}.sr-percent{font-size:1.4rem;font-weight:1000;color:#1b7040;white-space:nowrap}.sr-meter{height:12px;background:#e9efea;border-radius:20px;overflow:hidden;margin:12px 0 7px}.sr-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#8acb9b,#16804a)}
+.sr-meta{display:flex;justify-content:space-between;gap:8px;color:#687b6d;font-size:.76rem}.sr-flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:13px 0}.sr-condition{display:flex;align-items:center;gap:6px;border-radius:8px;padding:7px 9px;font-size:.76rem;font-weight:750}.sr-condition.yes{background:#e4f6e8;color:#17633a;border:1px solid #b9e1c4}.sr-condition.no{background:#fff3e4;color:#8b5a1b;border:1px solid #f0d5aa}.sr-arrow{font-weight:900;color:#7b8b7e}.sr-then{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:9px;background:#edf3ee;color:#284a33;font-size:.82rem}.sr-then.fired{background:#dcf5e3;color:#17633a;border:1px solid #b8e2c3}.sr-explain{font-size:.83rem;color:#647568;line-height:1.6;margin:10px 0 0}
+.sr-scale{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}.sr-scale div{border-radius:10px;padding:10px;background:#f0f6f1}.sr-scale b{display:block;color:#1c673b;font-size:1rem}.sr-scale span{display:block;color:#718477;font-size:.7rem;margin-top:3px}
+.sr-warning{margin-top:14px;background:#fff8e9;border:1px solid #f0dfb6;color:#72521f;padding:14px;border-radius:12px;font-size:.82rem;line-height:1.6}.sr-actions{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.sr-empty{background:#fff;border:1px dashed #b9cbbd;border-radius:16px;padding:22px;text-align:center;color:#607568}
+@media(max-width:720px){.sr-grid{grid-template-columns:1fr}.sr-hero{padding:22px}.sr-rule-top{align-items:flex-start}.sr-scale{grid-template-columns:repeat(2,1fr)}}
+</style>
+<div class="sr-wrap">
+ <section class="sr-hero">
+  <div class="sr-kicker">SKINQUEST · LEVEL {{ mission.level }}/10 · MISSION REPORT · CASE #{{ consultation_id }}</div>
+  <h1>{% if has_exact %}🏆 Investigasi Berhasil!{% elif has_match %}🔎 Petunjuk Berhasil Dianalisis{% else %}🧭 Investigasi Belum Menemukan Aturan{% endif %}</h1>
+  <p>{% if has_exact %}Kamu berhasil mengumpulkan seluruh kondisi IF pada setidaknya satu aturan. Bagian THEN dari aturan yang lengkap telah terpenuhi.{% elif has_match %}Ada aturan yang memiliki sebagian kondisi sesuai dengan gejala yang dikumpulkan. Periksa petunjuk yang masih kurang sebelum menarik kesimpulan.{% else %}Belum ada kondisi aturan yang cocok dengan gejala yang dikumpulkan. Kasus ini belum dapat dipetakan ke aturan yang tersedia.{% endif %}</p>
+  <div class="sr-status">⭐ LEVEL {{ mission.level }} / 10 <span>·</span> {% if has_exact %}✓ RULE TERPENUHI{% elif has_match %}◷ ANALISIS PARSIAL{% else %}! BELUM ADA RULE COCOK{% endif %}</div>
+ </section>
+ <div class="sr-grid">
+  <section class="sr-card"><h2>🧾 Bukti yang dikumpulkan</h2><p class="sr-muted">Gejala berikut menjadi fakta awal yang diproses oleh sistem pakar.</p><div class="sr-tags">{% for item in selected %}<span>{{ item }}</span>{% endfor %}</div></section>
+  <section class="sr-card"><h2>📊 Cara membaca skor kecocokan</h2><p class="sr-muted">Skor dihitung dari jumlah kondisi IF yang cocok dibandingkan seluruh kondisi IF dalam satu aturan.</p><div class="sr-scale"><div><b>0%</b><span>0 kondisi cocok</span></div><div><b>33%</b><span>1 dari 3 cocok</span></div><div><b>67%</b><span>2 dari 3 cocok</span></div><div><b>100%</b><span>3 dari 3 cocok</span></div></div><p class="sr-muted" style="margin:10px 0 0">Semua aturan contoh memiliki 3 kondisi IF. Karena itu, skor yang muncul umumnya 33%, 67%, atau 100%.</p></section>
+ </div>
+ <section style="margin-top:18px"><h2 style="font-size:1.25rem;font-weight:950;color:#1c4930">🎯 Tiga aturan dengan kecocokan tertinggi</h2><p class="sr-muted">Diurutkan berdasarkan aturan yang terpenuhi secara lengkap, lalu jumlah kondisi IF yang cocok. Ini adalah peringkat kecocokan aturan, bukan peringkat kepastian penyakit.</p></section>
+ {% if matched %}
+ <div class="sr-rules">
+ {% for rule in matched %}
+  <article class="sr-rule {% if rule.complete %}exact{% endif %}">
+   <div class="sr-rule-top"><div class="sr-rule-title"><span class="sr-code">{{ rule.code }}</span><div><h3>{{ rule.name }}</h3><span class="sr-muted" style="font-size:.72rem">{% if rule.complete %}Semua kondisi IF terpenuhi{% else %}Kandidat aturan · masih ada kondisi yang kurang{% endif %}</span></div></div><div class="sr-percent">{{ rule.score }}%</div></div>
+   <div class="sr-meter"><div class="sr-fill" style="width:{{ rule.score }}%"></div></div>
+   <div class="sr-meta"><b>{{ rule.matched_count }} dari {{ rule.total_count }} kondisi cocok</b><span>{{ rule.total_count-rule.matched_count }} kondisi belum cocok</span></div>
+   <div class="sr-flow">
+    {% for item in rule.condition_items %}
+      <span class="sr-condition {% if item.matched %}yes{% else %}no{% endif %}">{% if item.matched %}✓{% else %}○{% endif %} {{ item.code }} · {{ item.name }}</span>{% if not loop.last %}<span class="sr-arrow">AND</span>{% endif %}
+    {% endfor %}
+   </div>
+   <div class="sr-then {% if rule.complete %}fired{% endif %}"><b>THEN →</b><span>{{ rule.name }}{% if rule.complete %} · TERPENUHI{% else %} · BELUM DIJALANKAN{% endif %}</span></div>
+   <p class="sr-explain"><b>Penjelasan:</b> {{ rule.description }} {% if rule.complete %}Karena seluruh kondisi IF ditemukan, aturan ini memenuhi mekanisme Forward Chaining dan bagian THEN dijalankan.{% else %}Aturan ini belum dijalankan oleh Forward Chaining karena masih ada kondisi IF yang belum ditemukan. Skor hanya menunjukkan proporsi kecocokan kondisi.{% endif %}</p>
+   {% if rule.missing_names %}<p class="sr-explain"><b>Petunjuk yang masih diperlukan:</b> {{ rule.missing_names|join(', ') }}.</p>{% endif %}
+  </article>
+ {% endfor %}
+ </div>
+ {% else %}
+ <div class="sr-empty"><h3>Belum ada aturan yang cocok</h3><p>Skor 0% berarti tidak ada satu pun kondisi IF dari aturan yang dibandingkan yang cocok dengan gejala pilihan. Sistem tidak menjalankan bagian THEN.</p></div>
+ {% endif %}
+ <section class="sr-card" style="margin-top:14px"><h2>🗺️ Progress Campaign</h2><p class="sr-muted">Selesaikan 10 kasus dengan cerita pasien yang berbeda. Setiap level memiliki keluhan dan rute zona pemeriksaan tersendiri. Level berikutnya tidak mengubah basis aturan sistem pakar.</p><div style="display:grid;grid-template-columns:repeat(10,1fr);gap:5px;margin-top:10px">{% for n in range(1,11) %}<div style="height:8px;border-radius:8px;background:{% if n <= mission.level %}#26985b{% else %}#e1eae3{% endif %}"></div>{% endfor %}</div><p class="sr-muted" style="margin:8px 0 0">Level {{ mission.level }} dari 10 · {% if campaign_complete %}Campaign selesai!{% else %}Level selanjutnya: {{ next_level }}{% endif %}</p></section>
+ <div class="sr-warning"><b>⚠️ Catatan penting:</b> Hasil ini merupakan simulasi sistem pakar untuk pembelajaran, bukan diagnosis medis tervalidasi. Persentase 0–100% adalah tingkat kecocokan kondisi IF pada aturan, bukan probabilitas atau tingkat keparahan penyakit. Nama penyakit/masalah pada bagian THEN merupakan dugaan berdasarkan aturan contoh. Konsultasikan keluhan kepada tenaga kesehatan.</div>
+ <div class="sr-actions">
+ {% if campaign_complete %}
+ <a class="btn primary" href="{{ url_for('konsultasi', level=1) }}">🏆 Ulangi campaign dari Level 1</a>
+ {% else %}
+ <a class="btn primary" href="{{ url_for('konsultasi', level=next_level) }}">▶ Lanjut ke Level {{ next_level }}</a>
+ {% endif %}
+ <a class="btn secondary" href="{{ url_for('history') }}">📖 Buka jurnal misi</a><a class="btn secondary" href="{{ url_for('dashboard') }}">Kembali ke dashboard</a></div>
+</div>
+{% endblock %}

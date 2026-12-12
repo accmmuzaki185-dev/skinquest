@@ -1,0 +1,4 @@
+{% extends "base.html" %}{% block title %}Login{% endblock %}{% block content %}
+<div class="auth-card"><span class="eyebrow">SELAMAT DATANG KEMBALI</span><h1>Login akun</h1><p class="muted">Masuk untuk melihat dashboard dan riwayat konsultasi pribadimu.</p>
+<form method="post" class="auth-form"><label>Username atau email<input name="identity" required autocomplete="username"></label><label>Password<input name="password" type="password" required autocomplete="current-password"></label><button class="btn primary full" type="submit">Login</button></form>
+<p class="auth-foot">Belum punya akun? <a href="{{ url_for('register') }}">Daftar sekarang</a></p><div class="demo-note">Admin demo: <b>admin</b> / <b>admin123</b></div></div>{% endblock %}

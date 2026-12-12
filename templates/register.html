@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block title %}Daftar Akun{% endblock %}{% block content %}
+<div class="auth-card"><span class="eyebrow">BUAT AKUN</span><h1>Daftar SkinCare Expert</h1><p class="muted">Buat akun agar riwayat konsultasimu tersimpan secara pribadi.</p>
+<form method="post" class="auth-form"><label>Nama lengkap<input name="full_name" required maxlength="80" value="{{ request.form.get('full_name','') }}"></label>
+<label>Username<input name="username" required minlength="4" maxlength="24" value="{{ request.form.get('username','') }}" placeholder="contoh: putri_01"></label>
+<label>Email<input name="email" type="email" required value="{{ request.form.get('email','') }}"></label>
+<label>Password<input name="password" type="password" required minlength="8"></label><label>Konfirmasi password<input name="confirm_password" type="password" required minlength="8"></label>
+<button class="btn primary full" type="submit">Daftar akun</button></form><p class="auth-foot">Sudah punya akun? <a href="{{ url_for('login') }}">Login di sini</a></p></div>{% endblock %}

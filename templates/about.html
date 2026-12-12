@@ -1,0 +1,6 @@
+{% extends "base.html" %}{% block title %}Tentang Sistem{% endblock %}{% block content %}
+<div class="section-head"><span class="eyebrow">TENTANG SISTEM</span><h1>Bagaimana sistem bekerja?</h1><p>Sistem menggunakan basis aturan IF–THEN dan metode Forward Chaining.</p></div>
+<div class="stats"><div><b>{{ categories|length }}</b><span>Kategori gejala</span></div><div><b>{{ symptom_count }}</b><span>Data gejala</span></div><div><b>{{ rules|length }}</b><span>Aturan contoh</span></div></div>
+<div class="steps"><div><b>01</b><h3>Input gejala</h3><p>Pengguna memilih gejala.</p></div><div><b>02</b><h3>Fakta</h3><p>Pilihan menjadi fakta konsultasi.</p></div><div><b>03</b><h3>Inferensi</h3><p>Fakta dicocokkan dengan aturan.</p></div><div><b>04</b><h3>Hasil</h3><p>Sistem menampilkan aturan lengkap atau kandidat parsial.</p></div></div>
+<h2 class="subheading">Contoh aturan IF–THEN</h2><div class="rule-list">{% for r in rules %}<article class="rule-card"><span>{{ r.code }}</span><div><b>IF {{ r.condition_names|join(' AND ') }}</b><p>THEN {{ r.name }}</p></div></article>{% endfor %}</div>
+<div class="notice"><b>Validasi:</b> aturan ini adalah contoh demonstrasi, bukan kriteria diagnosis klinis tervalidasi. Basis pengetahuan perlu ditinjau tenaga kesehatan dan didukung sumber ilmiah.</div>{% endblock %}

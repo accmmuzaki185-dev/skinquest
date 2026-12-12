@@ -1,0 +1,3 @@
+{% extends "base.html" %}{% block title %}Riwayat Anonim Lama{% endblock %}{% block content %}
+<div class="section-head"><span class="eyebrow">DATA MIGRASI</span><h1>Riwayat anonim versi lama</h1><p>Data konsultasi sebelum fitur akun dibuat. Data ini dipertahankan dan tidak dikaitkan dengan akun baru.</p></div>
+<div class="table-wrap"><table><thead><tr><th>ID</th><th>Waktu</th><th>Gejala</th><th>Hasil</th><th>Aturan</th></tr></thead><tbody>{% for r in rows %}<tr><td>{{ r.id }}</td><td>{{ r.created_at }}</td><td>{{ r.symptoms|join(', ') }}</td><td>{{ r.result }}</td><td>{{ r.matched_rules }}</td></tr>{% else %}<tr><td colspan="5" class="empty">Tidak ada riwayat anonim lama.</td></tr>{% endfor %}</tbody></table></div>{% endblock %}

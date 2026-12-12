@@ -1,0 +1,92 @@
+{% extends "base.html" %}{% block title %}SkinQuest 3D · Investigasi{% endblock %}
+{% block content %}
+<style>
+.q3-wrap{max-width:1280px;margin:16px auto 36px;padding:0 12px;color:#173c2a}.q3-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}.q3-head h1{margin:0;font-weight:900;font-size:1.55rem}.q3-head p{margin:3px 0;color:#718477;font-size:.86rem}
+.q3-shell{background:#10231b;border:4px solid #315b43;border-radius:18px;padding:10px;box-shadow:0 18px 45px #102c1d30}
+.q3-hud{display:flex;gap:12px;justify-content:space-between;flex-wrap:wrap;background:#1c382a;color:#dff4e4;padding:9px 12px;border-radius:10px;margin-bottom:9px;font-size:.78rem}.q3-hud b{color:#a9edbd}
+#world3d{display:block;width:100%;height:min(64vh,650px);min-height:380px;border-radius:9px;overflow:hidden;background:#b7d8bf;position:relative}
+.q3-bottom{display:grid;grid-template-columns:1.3fr .7fr;gap:9px;margin-top:9px}.q3-panel{background:#1c382a;border:1px solid #456b51;border-radius:10px;padding:12px;color:#e9f6ec;min-height:92px}.q3-panel strong{color:#a9edbd;font-size:.76rem;letter-spacing:.8px}.q3-panel p{margin:6px 0 0;font-size:.88rem;line-height:1.55}.q3-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.q3-tags span{font-size:.68rem;background:#315d43;padding:4px 7px;border-radius:6px;color:#e1f5e5}
+.q3-controls{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 3px 0;color:#c2ddc9;font-size:.73rem}.q3-controls button{border:1px solid #638c6e;background:#294f38;color:white;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer}.q3-pad{display:flex;gap:5px}
+.q3-modal{position:fixed;inset:0;background:#06140edb;z-index:99999;display:none;align-items:center;justify-content:center;padding:16px}.q3-modal.open{display:flex}.q3-card{width:min(680px,100%);max-height:86vh;overflow:auto;background:#f7fcf8;color:#193d2b;border:3px solid #6ca47b;border-radius:17px;padding:20px}.q3-card h2{margin:3px 0 6px}.q3-card p{color:#6d8173;font-size:.86rem}.q3-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.q3-list button{border:1px solid #d6e8da;background:#fff;color:#254a35;border-radius:9px;padding:10px;text-align:left;cursor:pointer;font-weight:700}.q3-list button.selected{background:#dff4e5;border:2px solid #27965d}.q3-list small{display:block;color:#819286;font-size:.65rem;margin-top:4px}.q3-actions{display:flex;justify-content:space-between;gap:8px;margin-top:15px}.q3-actions button{border:0;border-radius:9px;padding:11px 15px;font-weight:800;cursor:pointer}.q3-primary{background:#18784a;color:white}.q3-secondary{background:#e5efe7;color:#315b3e}
+@media(max-width:700px){.q3-bottom{grid-template-columns:1fr}#world3d{height:55vh;min-height:330px}.q3-list{grid-template-columns:1fr}.q3-head{align-items:flex-start;flex-direction:column}}
+</style>
+<div class="q3-wrap">
+ <div class="q3-head"><div><h1>SKINQUEST 3D: The Skin Detective</h1><p>MISI {{ mission.level }}/10 · {{ mission.title }} — Dengarkan pasien dan selesaikan investigasi kasus.</p></div><a class="btn secondary" href="{{ url_for('dashboard') }}">← Keluar dari game</a></div>
+ <div class="q3-shell">
+  <div class="q3-hud"><span>🕹️ <b>LEVEL {{ mission.level }} / 10</b></span><span>📍 {{ mission.title }}</span><span>🧭 TUJUAN: <b id="goalText">Temui pasien</b></span><span>🔎 BUKTI: <b id="qCount">0</b>/38</span></div>
+  <div id="world3d" aria-label="Lingkungan game klinik tiga dimensi"></div>
+  <div class="q3-bottom"><div class="q3-panel"><strong id="speaker">PANDUAN SKINQUEST</strong><p id="dialogue">Misi {{ mission.level }} dari 10. Gunakan WASD atau tombol panah, dekati pasien, lalu tekan E untuk mendengarkan keluhan.</p></div><div class="q3-panel"><strong>🎒 TAS BUKTI / INVENTARIS</strong><div class="q3-tags" id="inventory"><span>Belum ada petunjuk ditemukan</span></div></div></div>
+  <div class="q3-controls"><span>WASD / tombol panah: bergerak · E: bicara/periksa · Mouse: putar kamera</span><div class="q3-pad"><button data-dir="up">▲</button><button data-dir="left">◀</button><button data-dir="down">▼</button><button data-dir="right">▶</button><button id="interact">INTERAKSI E</button><button id="analyze" style="background:#e4f5e8;color:#1d633c">⚡ ANALISIS KASUS</button></div></div>
+ </div>
+</div>
+<div class="q3-modal" id="clueModal"><div class="q3-card"><span id="modalKicker" style="font-size:.72rem;color:#278052;font-weight:900">ZONA PEMERIKSAAN</span><h2 id="modalTitle">Pemeriksaan</h2><p id="modalDesc"></p><div class="q3-list" id="symptomList"></div><div class="q3-actions"><button class="q3-secondary" id="cancel">Kembali ke klinik</button><button class="q3-primary" id="save">Simpan bukti</button></div></div></div>
+<form method="post" id="inferenceForm" style="display:none"><div id="inferenceInputs"></div></form>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+(() => {
+const categories={{ categories|tojson }};
+const mission={{ mission|tojson }};
+const mount=document.getElementById('world3d');
+if(!window.THREE){mount.innerHTML='<div style="padding:24px;color:#193d2b">Three.js tidak berhasil dimuat. Periksa koneksi internet lalu muat ulang halaman.</div>';return;}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0xb8d8c0);scene.fog=new THREE.Fog(0xb8d8c0,19,38);
+const camera=new THREE.PerspectiveCamera(55,mount.clientWidth/mount.clientHeight,.1,100);camera.position.set(0,7,10);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(mount.clientWidth,mount.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xe9fff0,0x58745d,2));
+const sun=new THREE.DirectionalLight(0xffffff,2.1);sun.position.set(-7,13,8);sun.castShadow=true;scene.add(sun);
+const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
+function box(x,y,z,sx,sy,sz,color){const m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
+function sphere(x,y,z,r,color){const m=new THREE.Mesh(new THREE.SphereGeometry(r,16,12),mat(color));m.position.set(x,y,z);m.castShadow=true;scene.add(m);return m;}
+box(0,-.18,0,22,.35,18,0x477650); // floor
+for(let x=-10;x<=10;x+=2)for(let z=-8;z<=8;z+=2)box(x,.005,z,1.94,.025,1.94,((x+z)%4===0)?0x52845a:0x4a7952);
+box(0,1,-9,22,2, .35,0xe1e8d0);box(-11,1,0,.35,2,18,0xd4e4ca);box(11,1,0,.35,2,18,0xd4e4ca);
+box(-5,.55,-7,3,.9,1.1,0x9a7954);box(-5,1.05,-7,2.8,.15,.95,0xc79a66);
+box(7,.8,-6,1.5,1.6,1.1,0x789b72);box(7,1.65,-6,1.6,.12,1.2,0x9fc18e);
+for(let i=0;i<4;i++){box(-8+i*5,.35,7,1.2,.7,.8,0x9b7957);}
+const floorRing=(x,z,color)=>{const m=new THREE.Mesh(new THREE.RingGeometry(.85,1.02,40),new THREE.MeshBasicMaterial({color,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.set(x,.04,z);scene.add(m);return m;};
+const positions=[[-7,-4],[-4,-4],[-1,-4],[2,-4],[5,-4],[-5,2],[5,2]];
+const stations=categories.map((cat,i)=>{const [x,z]=positions[i];const pad=box(x,.12,z,2.2,.18,2.0,0xd2e7c8);const ring=floorRing(x,z,0xf0c75e);box(x,.55,z,1.45,.65,1.1,0x9bbd99);box(x,.95,z,1.5,.12,1.15,0x477a57);const label=document.createElement('div');label.textContent='ZONA '+(i+1)+' · '+cat.name;label.style.cssText='position:absolute;display:none;background:#173d2b;color:white;padding:5px 8px;border-radius:6px;font:700 11px Arial;pointer-events:none';mount.appendChild(label);return {cat,x,z,ring,label,done:false};});
+function person(shirt,hair){const g=new THREE.Group();const body=new THREE.Mesh(new THREE.CapsuleGeometry(.34,.65,4,8),mat(shirt));body.position.y=.85;body.castShadow=true;g.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.29,16,12),mat(0xe9b58e));head.position.y=1.55;head.castShadow=true;g.add(head);const hairmesh=new THREE.Mesh(new THREE.SphereGeometry(.3,16,10,0,Math.PI*2,0,Math.PI*.55),mat(hair));hairmesh.position.y=1.66;g.add(hairmesh);const legs=boxPart(0.22,.48,.25,0x334c3c);legs.position.set(-.16,.25,0);g.add(legs);const leg2=boxPart(.22,.48,.25,0x334c3c);leg2.position.set(.16,.25,0);g.add(leg2);scene.add(g);return g;}
+function boxPart(x,y,z,c){const m=new THREE.Mesh(new THREE.BoxGeometry(x,y,z),mat(c));m.castShadow=true;return m;}
+const player=person(0x279b68,0x294936);player.position.set(0,0,5);
+const patient=person(0xd18b63,0x56382b);patient.position.set(0,0,-1.5);
+const deskSign=box(0,1.9,-1.5,1.8,.12,.15,0x315b43);
+const keys={};let selected=new Map(),active=null,modalSet=new Set(),talked=false,targetStation=0,mouseDown=false,lastX=0,cameraAngle=0;
+const hints=[
+"Pasien bercerita tentang sensasi yang dirasakan pada kulit, seperti gatal, perih, atau panas. Periksa kategori sensasi kulit.",
+"Pasien melihat perubahan warna pada kulit, misalnya kemerahan atau bercak. Periksa kategori perubahan warna kulit.",
+"Pasien merasakan permukaan kulit berubah, misalnya kering, bersisik, kasar, atau menebal. Periksa kategori tekstur kulit.",
+"Pasien melihat bintik, komedo, jerawat, bentol, atau lepuhan. Periksa kategori bintik dan benjolan.",
+"Pasien menjelaskan kondisi minyak, kelembapan, atau peradangan pada permukaan kulit. Periksa kategori kondisi permukaan kulit.",
+"Pasien memiliki keluhan berupa luka, kerak, cairan, atau luka yang sulit sembuh. Periksa kategori luka dan infeksi.",
+"Pasien juga mengeluhkan area rambut atau kulit kepala, misalnya gatal, bersisik, atau ketombe. Periksa kategori rambut dan kulit kepala."
+];
+const examples=[
+["G01","G02","G03","G04","G05","G06"],["G07","G08","G09","G10","G11"],["G12","G13","G14","G15","G16","G17"],["G18","G19","G20","G21","G22","G23"],["G24","G25","G26","G27","G28"],["G29","G30","G31","G32","G33"],["G34","G35","G36","G37","G38"]
+];
+function say(who,msg){document.getElementById('speaker').textContent=who;document.getElementById('dialogue').textContent=msg;}
+function near(a,b,d){return Math.hypot(a.position.x-b.position.x,a.position.z-b.position.z)<d;}
+function interact(){
+ if(near(player,patient,2.2)){talked=true;const zoneNames=mission.zones.map(n=>'ZONA '+n+' · '+categories[n-1].name);say('PASIEN · MISI '+mission.level,mission.patient+' Arah pemeriksaan: '+zoneNames.join(' → ')+'. Datangi zona tersebut dan kumpulkan gejala yang sesuai dengan cerita saya.');document.getElementById('goalText').textContent='Menuju ZONA '+mission.zones[0];return;}
+ let found=null,dist=99;stations.forEach((s,i)=>{const d=Math.hypot(player.position.x-s.x,player.position.z-s.z);if(d<2.1&&d<dist){found=s;dist=d;targetStation=i;}});
+ if(found){openStation(found);return;}
+ say('PANDUAN','Dekati pasien untuk mendengar keluhan. Setelah itu ikuti urutan zona yang disebutkan pasien pada misi ini.');
+}
+function openStation(s){active=s;modalSet=new Set([...selected.keys()].filter(code=>s.cat.symptoms.some(v=>v.code===code)));document.getElementById('modalKicker').textContent='ZONA '+(categories.indexOf(s.cat)+1)+' · '+s.cat.code;document.getElementById('modalTitle').textContent=s.cat.name;document.getElementById('modalDesc').textContent=hints[categories.indexOf(s.cat)]+' Pilih hanya gejala yang benar-benar disebutkan atau ditemukan pada pasien.';const list=document.getElementById('symptomList');list.innerHTML='';s.cat.symptoms.forEach(sym=>{const b=document.createElement('button');b.type='button';b.className=modalSet.has(sym.code)?'selected':'';const label=document.createElement('span');label.textContent=sym.name;const small=document.createElement('small');small.textContent=sym.code;b.append(label,small);b.onclick=()=>{if(modalSet.has(sym.code)){modalSet.delete(sym.code);b.classList.remove('selected')}else{modalSet.add(sym.code);b.classList.add('selected')}};list.appendChild(b)});document.getElementById('clueModal').classList.add('open');}
+function inventory(){const el=document.getElementById('inventory');el.innerHTML='';if(!selected.size)el.innerHTML='<span>Belum ada petunjuk ditemukan</span>';selected.forEach((v,k)=>{const t=document.createElement('span');t.textContent=k+' · '+v;el.appendChild(t)});document.getElementById('qCount').textContent=selected.size;}
+document.getElementById('save').onclick=()=>{if(active){active.cat.symptoms.forEach(sym=>{if(modalSet.has(sym.code))selected.set(sym.code,sym.name);else selected.delete(sym.code)});active.done=active.cat.symptoms.some(sym=>modalSet.has(sym.code));active.ring.material.color.set(active.done?0x43bd78:0xf0c75e);}document.getElementById('clueModal').classList.remove('open');inventory();say('SKINBOT',modalSet.size+' petunjuk disimpan dari '+active.cat.name+'. Lanjutkan ke zona lain jika ada gejala tambahan, lalu jalankan analisis kasus.');document.getElementById('goalText').textContent='Kumpulkan petunjuk';};
+document.getElementById('cancel').onclick=()=>document.getElementById('clueModal').classList.remove('open');
+function submit(){if(!selected.size){say('SKINBOT','Belum ada bukti. Temui pasien dan periksa zona yang diarahkan.');return;}const holder=document.getElementById('inferenceInputs');holder.innerHTML='';selected.forEach((v,k)=>{const input=document.createElement('input');input.type='hidden';input.name='symptoms';input.value=k;holder.appendChild(input)});document.getElementById('inferenceForm').submit();}
+document.getElementById('analyze').onclick=submit;
+document.getElementById('interact').onclick=interact;
+document.addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key.toLowerCase()==='e'&&!document.getElementById('clueModal').classList.contains('open'))interact();if(e.key==='Escape')document.getElementById('clueModal').classList.remove('open');keys[e.key.toLowerCase()]=true;});
+document.addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.querySelectorAll('[data-dir]').forEach(b=>{const k={up:'arrowup',down:'arrowdown',left:'arrowleft',right:'arrowright'}[b.dataset.dir];b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false));});
+renderer.domElement.addEventListener('pointerdown',e=>{mouseDown=true;lastX=e.clientX});window.addEventListener('pointerup',()=>mouseDown=false);window.addEventListener('pointermove',e=>{if(mouseDown){cameraAngle+=(e.clientX-lastX)*.006;lastX=e.clientX}});
+function resize(){const w=mount.clientWidth,h=mount.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h)}window.addEventListener('resize',resize);
+const clock=new THREE.Clock();function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(!document.getElementById('clueModal').classList.contains('open')){let x=0,z=0;if(keys.w||keys.arrowup)z-=1;if(keys.s||keys.arrowdown)z+=1;if(keys.a||keys.arrowleft)x-=1;if(keys.d||keys.arrowright)x+=1;if(x||z){const l=Math.hypot(x,z);x/=l;z/=l;const speed=4.2*dt;player.position.x=THREE.MathUtils.clamp(player.position.x+x*speed,-9.5,9.5);player.position.z=THREE.MathUtils.clamp(player.position.z+z*speed,-7.5,7.5);player.rotation.y=Math.atan2(x,z);}}
+const desired=new THREE.Vector3(player.position.x+Math.sin(cameraAngle)*8,6.2,player.position.z+Math.cos(cameraAngle)*8);camera.position.lerp(desired,.09);camera.lookAt(player.position.x,1,player.position.z-1.2);
+stations.forEach((s,i)=>{s.ring.rotation.z+=dt*.35;s.ring.material.opacity=1;const d=Math.hypot(player.position.x-s.x,player.position.z-s.z);s.label.style.display=d<3?'block':'none';s.label.style.left=(mount.clientWidth/2+(s.x-player.position.x)*mount.clientWidth/24-60)+'px';s.label.style.top=(mount.clientHeight/2+(s.z-player.position.z)*mount.clientHeight/18-30)+'px';});
+renderer.render(scene,camera);}inventory();animate();
+})();
+</script>
+{% endblock %}
